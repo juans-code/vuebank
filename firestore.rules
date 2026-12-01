@@ -1,0 +1,287 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ── Helpers ────────────────────────────────────────────────────────
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function uid() {
+      return request.auth.uid;
+    }
+
+    function role() {
+      return request.auth.token.role;
+    }
+
+    function isAnalyst() {
+      return signedIn() && role() == 'analyst';
+    }
+
+    function transferPath(transferId) {
+      return /databases/$(database)/documents/transfers/$(transferId);
+    }
+
+    function accountPath(accountId) {
+      return /databases/$(database)/documents/accounts/$(accountId);
+    }
+
+    function movementPath(movementId) {
+      return /databases/$(database)/documents/transactions/$(movementId);
+    }
+
+    function transferAfter(transferId) {
+      return getAfter(transferPath(transferId)).data;
+    }
+
+    function accountBefore(accountId) {
+      return get(accountPath(accountId)).data;
+    }
+
+    function thresholdFor(currency) {
+      return currency == 'PEN' ? 500000 : 150000;
+    }
+
+    // Valida que la actualización de una cuenta forme parte de una
+    // transferencia completada en la MISMA transacción. Comprueba también
+    // que la cuenta contraria se mueva en el mismo instante, para que no se
+    // pueda acreditar dinero sin debitar la cuenta de origen.
+    function validAccountUpdate(accountId, transferId) {
+      return transferAfter(transferId).status == 'completed'
+        && transferAfter(transferId).currency == resource.data.currency
+        && existsAfter(movementPath(transferId + '-cargo'))
+        && existsAfter(movementPath(transferId + '-abono'))
+        && (
+          (
+            transferAfter(transferId).fromAccountId == accountId
+            && resource.data.ownerId == transferAfter(transferId).fromOwnerId
+            && request.resource.data.balanceCents
+              == resource.data.balanceCents - transferAfter(transferId).amountCents
+            && request.resource.data.balanceCents >= 0
+            && getAfter(accountPath(transferAfter(transferId).toAccountId)).data.balanceCents
+              == accountBefore(transferAfter(transferId).toAccountId).balanceCents
+                + transferAfter(transferId).amountCents
+          )
+          || (
+            transferAfter(transferId).toAccountId == accountId
+            && resource.data.ownerId == transferAfter(transferId).toOwnerId
+            && request.resource.data.balanceCents
+              == resource.data.balanceCents + transferAfter(transferId).amountCents
+            && getAfter(accountPath(transferAfter(transferId).fromAccountId)).data.balanceCents
+              == accountBefore(transferAfter(transferId).fromAccountId).balanceCents
+                - transferAfter(transferId).amountCents
+            && getAfter(accountPath(transferAfter(transferId).fromAccountId)).data.balanceCents >= 0
+          )
+        )
+        && (
+          (
+            transferAfter(transferId).ownerId == uid()
+            && transferAfter(transferId).fromOwnerId == uid()
+            && transferAfter(transferId).createdAt == request.time
+          )
+          || (
+            isAnalyst()
+            && transferAfter(transferId).reviewedBy == uid()
+            && transferAfter(transferId).reviewedAt == request.time
+          )
+        );
+    }
+
+    // Los movimientos solo pueden crearse dentro de la misma transacción
+    // que crea o aprueba una transferencia.
+    function validTransactionCreate(transferId) {
+      return transferAfter(transferId).status == 'completed'
+        && transferAfter(transferId).currency == request.resource.data.currency
+        && (
+          (
+            request.resource.data.type == 'cargo'
+            && request.resource.data.accountId == transferAfter(transferId).fromAccountId
+            && request.resource.data.ownerId == transferAfter(transferId).fromOwnerId
+            && request.resource.data.amountCents == -transferAfter(transferId).amountCents
+          )
+          || (
+            request.resource.data.type == 'abono'
+            && request.resource.data.accountId == transferAfter(transferId).toAccountId
+            && request.resource.data.ownerId == transferAfter(transferId).toOwnerId
+            && request.resource.data.amountCents == transferAfter(transferId).amountCents
+          )
+        )
+        && (
+          (
+            transferAfter(transferId).ownerId == uid()
+            && transferAfter(transferId).fromOwnerId == uid()
+            && transferAfter(transferId).createdAt == request.time
+          )
+          || (
+            isAnalyst()
+            && transferAfter(transferId).reviewedBy == uid()
+            && transferAfter(transferId).reviewedAt == request.time
+          )
+        );
+    }
+
+    // ── Perfiles ───────────────────────────────────────────────────────
+    match /users/{userId} {
+      allow read: if signedIn() && (userId == uid() || isAnalyst());
+
+      allow create: if signedIn()
+        && userId == uid()
+        && request.resource.data.keys().hasOnly(['displayName', 'email', 'createdAt'])
+        && request.resource.data.displayName is string
+        && request.resource.data.displayName.size() >= 2
+        && request.resource.data.displayName.size() <= 60
+        && request.resource.data.email is string
+        && request.resource.data.createdAt == request.time;
+
+      allow update: if signedIn()
+        && userId == uid()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['displayName'])
+        && request.resource.data.displayName is string
+        && request.resource.data.displayName.size() >= 2
+        && request.resource.data.displayName.size() <= 60;
+
+      allow delete: if false;
+    }
+
+    // ── Cuentas ────────────────────────────────────────────────────────
+    match /accounts/{accountId} {
+      allow read: if signedIn() && (resource.data.ownerId == uid() || isAnalyst());
+      allow create, delete: if false;
+
+      allow update: if signedIn()
+        && request.resource.data.keys().hasAll(['balanceCents', 'lastTransferId', 'updatedAt'])
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'balanceCents', 'lastTransferId', 'updatedAt'
+        ])
+        && request.resource.data.balanceCents is int
+        && request.resource.data.lastTransferId is string
+        && request.resource.data.updatedAt == request.time
+        && existsAfter(transferPath(request.resource.data.lastTransferId))
+        && validAccountUpdate(accountId, request.resource.data.lastTransferId);
+    }
+
+    // ── Movimientos ────────────────────────────────────────────────────
+    match /transactions/{transactionId} {
+      allow read: if signedIn() && (resource.data.ownerId == uid() || isAnalyst());
+
+      allow create: if signedIn()
+        && request.resource.data.transferId is string
+        && request.resource.data.date == request.time
+        && request.resource.data.ownerId is string
+        && request.resource.data.accountId is string
+        && request.resource.data.concept is string
+        && request.resource.data.concept.size() <= 120
+        && request.resource.data.currency in ['PEN', 'USD']
+        && existsAfter(transferPath(request.resource.data.transferId))
+        && validTransactionCreate(request.resource.data.transferId);
+
+      allow update, delete: if false;
+    }
+
+    // ── Transferencias ─────────────────────────────────────────────────
+    match /transfers/{transferId} {
+      allow read: if signedIn() && (resource.data.ownerId == uid() || isAnalyst());
+
+      allow create: if signedIn()
+        && request.resource.data.ownerId == uid()
+        && request.resource.data.fromOwnerId == uid()
+        && request.resource.data.toOwnerId is string
+        && request.resource.data.amountCents is int
+        && request.resource.data.amountCents > 0
+        && request.resource.data.fromAccountId is string
+        && request.resource.data.toAccountId is string
+        && request.resource.data.fromAccountId != request.resource.data.toAccountId
+        && request.resource.data.currency in ['PEN', 'USD']
+        && request.resource.data.concept is string
+        && request.resource.data.concept.size() <= 80
+        && request.resource.data.fromLabel is string
+        && request.resource.data.fromLabel.size() <= 100
+        && request.resource.data.toLabel is string
+        && request.resource.data.toLabel.size() <= 100
+        && request.resource.data.createdAt == request.time
+        && exists(accountPath(request.resource.data.fromAccountId))
+        && exists(accountPath(request.resource.data.toAccountId))
+        && accountBefore(request.resource.data.fromAccountId).ownerId == uid()
+        && accountBefore(request.resource.data.fromAccountId).currency
+          == request.resource.data.currency
+        && accountBefore(request.resource.data.fromAccountId).balanceCents
+          >= request.resource.data.amountCents
+        && accountBefore(request.resource.data.toAccountId).ownerId
+          == request.resource.data.toOwnerId
+        && accountBefore(request.resource.data.toAccountId).currency
+          == request.resource.data.currency
+        && (
+          (
+            request.resource.data.amountCents > thresholdFor(request.resource.data.currency)
+            && request.resource.data.status == 'pending'
+            && getAfter(accountPath(request.resource.data.fromAccountId)).data.balanceCents
+              == accountBefore(request.resource.data.fromAccountId).balanceCents
+            && getAfter(accountPath(request.resource.data.toAccountId)).data.balanceCents
+              == accountBefore(request.resource.data.toAccountId).balanceCents
+          )
+          || (
+            request.resource.data.amountCents <= thresholdFor(request.resource.data.currency)
+            && request.resource.data.status == 'completed'
+            && request.resource.data.completedAt == request.time
+            && getAfter(accountPath(request.resource.data.fromAccountId)).data.balanceCents
+              == accountBefore(request.resource.data.fromAccountId).balanceCents
+                - request.resource.data.amountCents
+            && getAfter(accountPath(request.resource.data.toAccountId)).data.balanceCents
+              == accountBefore(request.resource.data.toAccountId).balanceCents
+                + request.resource.data.amountCents
+            && existsAfter(movementPath(transferId + '-cargo'))
+            && existsAfter(movementPath(transferId + '-abono'))
+          )
+        );
+
+      allow update: if isAnalyst()
+        && resource.data.status == 'pending'
+        && request.resource.data.status in ['completed', 'rejected']
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'status', 'reviewedBy', 'reviewedAt', 'completedAt', 'rejectionReason'
+        ])
+        && request.resource.data.reviewedBy == uid()
+        && request.resource.data.reviewedAt == request.time
+        && (
+          (
+            request.resource.data.status == 'completed'
+            && request.resource.data.completedAt == request.time
+            && getAfter(accountPath(resource.data.fromAccountId)).data.balanceCents
+              == accountBefore(resource.data.fromAccountId).balanceCents
+                - resource.data.amountCents
+            && getAfter(accountPath(resource.data.toAccountId)).data.balanceCents
+              == accountBefore(resource.data.toAccountId).balanceCents
+                + resource.data.amountCents
+            && getAfter(accountPath(resource.data.fromAccountId)).data.balanceCents >= 0
+            && existsAfter(movementPath(transferId + '-cargo'))
+            && existsAfter(movementPath(transferId + '-abono'))
+          )
+          || (
+            request.resource.data.status == 'rejected'
+            && request.resource.data.rejectionReason is string
+            && request.resource.data.rejectionReason.size() <= 200
+            && getAfter(accountPath(resource.data.fromAccountId)).data.balanceCents
+              == accountBefore(resource.data.fromAccountId).balanceCents
+            && getAfter(accountPath(resource.data.toAccountId)).data.balanceCents
+              == accountBefore(resource.data.toAccountId).balanceCents
+          )
+        );
+
+      allow delete: if false;
+    }
+
+    // ── Directorio de cuentas ──────────────────────────────────────────
+    // get por número exacto para validar un tercero; no se puede listar.
+    match /accountDirectory/{number} {
+      allow get: if signedIn();
+      allow list, create, update, delete: if false;
+    }
+
+    // Todo lo demás cerrado.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
