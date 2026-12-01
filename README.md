@@ -431,6 +431,10 @@ npm run dev
 
 ## 12. Capturas
 
+### Inicio de sesión
+
+![Login de VueBank](docs/login.png)
+
 ### Dashboard del cliente
 
 ![Dashboard de VueBank](docs/dashboard.png)
@@ -438,6 +442,18 @@ npm run dev
 ### Movimientos y filtros
 
 ![Movimientos](docs/movimientos.png)
+
+### Detalle de un movimiento
+
+![Detalle de movimiento](docs/movimiento-detalle.png)
+
+### Nueva transferencia (3 pasos)
+
+![Formulario de transferencia](docs/transferencia-formulario.png)
+
+### Voucher de una transferencia pendiente
+
+![Transferencia pendiente](docs/transferencia-pendiente.png)
 
 ### Bandeja del analista
 
