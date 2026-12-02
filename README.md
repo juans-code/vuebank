@@ -129,7 +129,9 @@ Reglas de negocio:
 
 ### 4.2 Variables de entorno
 
-Completa **los dos** archivos con la configuración web del proyecto:
+El repositorio ya incluye **`.env.development` y `.env.production` completos** para el proyecto
+`vuebank-juan`. Si vas a usar otro proyecto de Firebase, reemplaza los seis valores
+`VITE_FIREBASE_*` en ambos archivos:
 
 ```bash
 # .env.development
@@ -162,9 +164,8 @@ npm install
 ```bash
 npm install -g firebase-tools
 firebase login
-cp .firebaserc.example .firebaserc
-# Edita .firebaserc y reemplaza TU_PROJECT_ID por el ID real.
-firebase use --add
+# El repositorio ya incluye .firebaserc apuntando a vuebank-juan.
+# Si usas otro proyecto: cp .firebaserc.example .firebaserc y edita el ID.
 firebase deploy --only firestore:rules,firestore:indexes
 ```
 
