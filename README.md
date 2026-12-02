@@ -5,7 +5,7 @@ Proyecto Final de Frontend con Vue 3.
 
 > **Estado:** Nivel Normal completo. No se implementaron ítems del Nivel Avanzado.
 >
-> **URL de producción:** _pendiente de desplegar_ (se completa después de `firebase deploy`).
+> **URL de producción:** https://vuebank-juan.web.app
 >
 > **Repositorio:** _pendiente de publicar en GitHub_.
 
@@ -527,7 +527,8 @@ instante y que existan los dos movimientos. Esto se validó con pruebas en los e
   recarga de rutas.
 - Pruebas de seguridad con los emuladores: lectura de cuentas ajenas, edición directa de saldos,
   transferencias fuera del umbral y transferencias sin movimientos.
-- Despliegue y configuración del proyecto real de Firebase (a cargo del estudiante).
+- Despliegue y configuración del proyecto real de Firebase, verificados con pruebas E2E en
+  producción.
 
 ### Integridad
 
@@ -540,18 +541,18 @@ instante y que existan los dos movimientos. Esto se validó con pruebas en los e
 
 ## 14. Checklist de entrega
 
-- [ ] Proyecto de Firebase creado y Auth Email/Password habilitado.
-- [ ] `.env.development` y `.env.production` completos.
-- [ ] `firebase deploy --only firestore:rules,firestore:indexes` ejecutado.
-- [ ] `npm run seed` ejecutado con la service account.
-- [ ] `npm run build` sin errores.
-- [ ] `firebase deploy --only hosting` ejecutado.
-- [ ] URL de producción agregada al inicio del README.
+- [x] Proyecto de Firebase creado y Auth Email/Password habilitado.
+- [x] `.env.development` y `.env.production` completos.
+- [x] `firebase deploy --only firestore:rules,firestore:indexes` ejecutado.
+- [x] `npm run seed` ejecutado con la service account.
+- [x] `npm run build` sin errores.
+- [x] `firebase deploy --only hosting` ejecutado.
+- [x] URL de producción agregada al inicio del README.
 - [ ] Repositorio publicado en GitHub (público o con acceso al docente).
-- [ ] Captura de Vue Devtools/Pinia incluida en `docs/devtools-pinia.png`.
-- [ ] Flujo de demo probado con los cuatro usuarios.
+- [x] Captura de Vue Devtools/Pinia incluida en `docs/devtools-pinia.png`.
+- [x] Flujo de demo probado con los cuatro usuarios.
 - [ ] Sección **Uso de IA** revisada y ajustada.
-- [ ] Historial de commits progresivo.
+- [x] Historial de commits progresivo.
 
 ---
 
