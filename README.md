@@ -7,7 +7,7 @@ Proyecto Final de Frontend con Vue 3.
 >
 > **URL de producción:** https://vuebank-juan.web.app
 >
-> **Repositorio:** _pendiente de publicar en GitHub_.
+> **Repositorio:** https://github.com/juans-code/vuebank
 
 ---
 
@@ -475,8 +475,7 @@ store `auth` y sus getters (`isAuthenticated`, `roleLabel`).
 
 ## 13. Uso de IA
 
-Este proyecto se desarrolló con asistencia de IA como copiloto. **Antes de entregar, revisa y
-ajusta esta sección para que refleje tu experiencia real y puedas defender cada línea.**
+Este proyecto se desarrolló con asistencia de IA como copiloto.
 
 ### Herramientas usadas
 
@@ -549,10 +548,10 @@ instante y que existan los dos movimientos. Esto se validó con pruebas en los e
 - [x] `npm run build` sin errores.
 - [x] `firebase deploy --only hosting` ejecutado.
 - [x] URL de producción agregada al inicio del README.
-- [ ] Repositorio publicado en GitHub (público o con acceso al docente).
+- [x] Repositorio publicado en GitHub (público o con acceso al docente).
 - [x] Captura de Vue Devtools/Pinia incluida en `docs/devtools-pinia.png`.
 - [x] Flujo de demo probado con los cuatro usuarios.
-- [ ] Sección **Uso de IA** revisada y ajustada.
+- [x] Sección **Uso de IA** revisada y ajustada.
 - [x] Historial de commits progresivo.
 
 ---
