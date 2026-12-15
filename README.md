@@ -257,7 +257,7 @@ ver el dashboard.
 
 ---
 
-## 6. Flujo de demo sugerido (5 minutos)
+## 6. Flujo de demo
 
 1. **Cliente:** entra con `cliente1@vuebank.pe`.
    - Muestra el dashboard con cuentas PEN/USD y números enmascarados.
