@@ -2,7 +2,7 @@
  * Seed de VueBank.
  *
  * Uso:
- *   1. Copia .env.seed.example como .env.seed
+ *   1. Crea .env.seed en la raíz con FIREBASE_PROJECT_ID, FIREBASE_SERVICE_ACCOUNT y SEED_PASSWORD
  *   2. Descarga la service account y guárdala como scripts/serviceAccount.json
  *   3. npm run seed
  *
@@ -26,7 +26,7 @@ const serviceAccountPath = process.env.FIREBASE_SERVICE_ACCOUNT
 const password = process.env.SEED_PASSWORD ?? 'VueBank2026!'
 
 if (!projectId) {
-  console.error('Falta FIREBASE_PROJECT_ID. Copia .env.seed.example como .env.seed.')
+  console.error('Falta FIREBASE_PROJECT_ID. Crea .env.seed con las variables del README.')
   process.exit(1)
 }
 

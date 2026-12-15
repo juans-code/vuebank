@@ -180,17 +180,15 @@ El seed crea usuarios, claims, cuentas, directorio, movimientos y dos transferen
    **Firebase Admin SDK Administrator Service Agent**).
 2. Genera una clave JSON y guárdala como `scripts/serviceAccount.json`.
    - Está en `.gitignore`; **no la subas al repositorio**.
-3. Crea `.env.seed` a partir del ejemplo:
-
-```bash
-cp .env.seed.example .env.seed
-```
+3. Crea un archivo `.env.seed` en la raíz del proyecto con este contenido:
 
 ```dotenv
 FIREBASE_PROJECT_ID=tu-project-id
 FIREBASE_SERVICE_ACCOUNT=./scripts/serviceAccount.json
 SEED_PASSWORD=VueBank2026!
 ```
+
+> `.env.seed` está en `.gitignore`; no se sube al repositorio.
 
 4. Ejecuta:
 
@@ -378,8 +376,7 @@ vuebank/
 ├─ firestore.rules
 ├─ firestore.indexes.json
 ├─ .env.development
-├─ .env.production
-└─ .env.example
+└─ .env.production
 ```
 
 ---
